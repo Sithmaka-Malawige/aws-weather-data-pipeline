@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# ---- secrets: never commit ----
+.env
+.aws/
+*credentials*
+*accessKeys*.csv
+
+# ---- local data and notebook checkpoints ----
+data/
+.ipynb_checkpoints/
