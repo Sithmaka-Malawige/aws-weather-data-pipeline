@@ -24,3 +24,12 @@
 - Parquet vs CSV, same query: 2.01 KB vs 11.95 KB (~83% less)
 - Used RANK() window function (ties return extra rows) and created view `daily_city_summary`
 - MSCK REPAIR TABLE loads new Hive-style partitions into the catalog
+
+## Day 5 — Spark ETL with AWS Glue (Dec 11, 2026)
+- Rewrote the Day 3 pandas transform in PySpark and ran it as Glue job `weather-transform` (Glue 5.0, 2 x G.1X workers, 10-minute timeout, 0 retries).
+- Passed the bucket name as a job parameter (--BUCKET) instead of hard-coding it.
+- Used arrays_zip + explode to flatten the hourly lists, and row_number() to keep one row per city and hour.
+- The run succeeded in 1 min 22 s and wrote 240 rows. Athena check: 48 unique hours per city, no duplicates.
+- Pinned Glue 5.0 (Spark 3.5) instead of the default Glue 6.0 (Spark 4.1), because the script was written for Spark 3.5.
+- Max concurrency = 1 rejected a second run while the first one was still running.
+- Pandas vs Spark: pandas runs on one machine and the data must fit in its memory; Spark splits the data across many workers; Spark is lazy and runs the plan only when an action (write, count) is called.
