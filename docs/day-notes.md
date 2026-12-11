@@ -8,8 +8,15 @@
 - Installed and configured AWS CLI, and used it to upload, list and download S3 files.
 - Rotated a leaked access key: deactivated and deleted it, then created a new one.
 
+## Day 3 — Python ingestion and Parquet (Dec 10, 2026)
+- Pulled 48 hours of hourly weather for 5 Sri Lankan cities from the Open-Meteo API.
+- Saved raw JSON to S3 with boto3 under raw/weather/ingest_date=2026-12-10/.
+- Cleaned the data with pandas: renamed columns, parsed timestamps, checked for duplicates, nulls and out-of-range values (all 0).
+- Wrote Hive-partitioned Parquet (Snappy) to processed/weather/city=X/dt=Y/ (10 files).
+- A Parquet file was about 55% smaller than the same data as CSV (5,463 vs 12,241 bytes).
+- Noticed the small files problem: 10 files of about 3 KB each.
 
-## Day 4 - Glue Data Catalog + Athena (2026-12-11)
+## Day 4 — Glue Data Catalog + Athena (Dec 11, 2026)
 - Created Glue database `weather_db` (via CLI - console had no Databases link)
 - Ran 2 crawlers: `weather` (Parquet, 10 partitions: city/dt) and `weather_csv`
 - Learned: crawler names the table after the folder at the target path
