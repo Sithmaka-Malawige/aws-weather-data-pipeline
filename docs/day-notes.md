@@ -33,3 +33,12 @@
 - Pinned Glue 5.0 (Spark 3.5) instead of the default Glue 6.0 (Spark 4.1), because the script was written for Spark 3.5.
 - Max concurrency = 1 rejected a second run while the first one was still running.
 - Pandas vs Spark: pandas runs on one machine and the data must fit in its memory; Spark splits the data across many workers; Spark is lazy and runs the plan only when an action (write, count) is called.
+
+## Day 6 — Serverless ingestion with AWS Lambda (Dec 12, 2026)
+- Moved the Day 3 API-to-S3 step into Lambda function `weather-ingest` (Python 3.15, 128 MB, 1-minute timeout).
+- Used urllib instead of requests, so no layer was needed. Bucket name comes from an environment variable.
+- Used Sri Lanka time for ingest_date, because Lambda runs in UTC.
+- Least privilege: an inline policy allows only s3:PutObject on raw/weather/* of one bucket.
+- Run result: 5 files in 3.5 s, 98 MB memory used, 0.4 s cold start (Init Duration).
+- Debugging: the console and the CLI both failed with connection errors. S3 and Logs calls worked but Lambda calls did not, so the problem was my home network. It worked on a phone hotspot.
+- Re-ran the Glue job (99 s). New partitions dt=2026-12-11 and 2026-12-12 were not visible in Athena until I ran MSCK REPAIR TABLE.
