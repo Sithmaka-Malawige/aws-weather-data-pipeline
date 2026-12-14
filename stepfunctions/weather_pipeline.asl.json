@@ -1,5 +1,5 @@
 {
-  "Comment": "Daily weather pipeline: ingest -> transform -> catalog",
+  "Comment": "Daily weather pipeline: ingest -> transform -> catalog, with failure alerts",
   "StartAt": "Ingest",
   "States": {
     "Ingest": {
@@ -7,6 +7,7 @@
       "Resource": "arn:aws:states:::lambda:invoke",
       "Parameters": { "FunctionName": "weather-ingest", "Payload": {} },
       "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 30, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
       "Next": "Transform"
     },
     "Transform": {
@@ -14,13 +15,30 @@
       "Resource": "arn:aws:states:::glue:startJobRun.sync",
       "Parameters": { "JobName": "weather-transform" },
       "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 60, "MaxAttempts": 1 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
       "Next": "Catalog"
     },
     "Catalog": {
       "Type": "Task",
       "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
       "Parameters": { "Name": "weather-processed-crawler" },
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "NotifyFailure" }],
       "End": true
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:ap-south-1:ACCOUNT_ID:weather-pipeline-alerts",
+        "Subject": "Weather pipeline FAILED",
+        "Message.$": "States.JsonToString($.error)"
+      },
+      "Next": "PipelineFailed"
+    },
+    "PipelineFailed": {
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "See the SNS email for details"
     }
   }
 }

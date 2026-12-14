@@ -48,6 +48,24 @@ w = Window.partitionBy("city", "time").orderBy(F.col("ingest_date").desc())
 final = (clean.withColumn("rn", F.row_number().over(w))
          .filter("rn = 1").drop("rn", "ingest_date"))
 
+# 4b. DATA QUALITY: stop before writing if the data looks wrong
+final = final.cache()
+total = final.count()
+null_temps = final.filter(F.col("temperature_c").isNull()).count()
+bad_temps = final.filter((F.col("temperature_c") < 5) | (F.col("temperature_c") > 45)).count()
+bad_humidity = final.filter((F.col("humidity_pct") < 0) | (F.col("humidity_pct") > 100)).count()
+cities = final.select("city").distinct().count()
+print(f"DQ: rows={total} null_temps={null_temps} bad_temps={bad_temps} "
+      f"bad_humidity={bad_humidity} cities={cities}")
+errors = []
+if total == 0: errors.append("no rows")
+if null_temps > 0: errors.append(f"{null_temps} null temperatures")
+if bad_temps > 0: errors.append(f"{bad_temps} temperatures outside 5-45 C")
+if bad_humidity > 0: errors.append(f"{bad_humidity} humidity values outside 0-100")
+if cities != 5: errors.append(f"expected 5 cities, got {cities}")
+if errors:
+    raise Exception("Data quality check failed: " + "; ".join(errors))
+
 # 5. LOAD: full refresh of the processed zone
 final.write.mode("overwrite").partitionBy("city", "dt").parquet(out_path)
 print("rows written:", final.count())

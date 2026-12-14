@@ -59,3 +59,11 @@
 - Manual run succeeded: Lambda returned 5 files for ingest_date 2026-12-14, then the Glue job and crawler ran.
 - Scheduled it with EventBridge Scheduler: cron(0 6 * * ? *) in Asia/Colombo, so it runs every day at 6:00 AM Sri Lanka time.
 - Airflow mapping: state machine = DAG, task state = task/operator, Retry = retries, Scheduler = schedule.
+
+## Day 9 — Monitoring, data quality and alerts (Dec 14, 2026)
+- Created SNS topic `weather-pipeline-alerts` with a confirmed email subscription.
+- Added data quality checks to the Glue job before the write: row count > 0, no null temperatures, temperature 5-45 C, humidity 0-100, exactly 5 cities. If a check fails, the job raises an error, so bad data never reaches processed/ (fail fast).
+- Used cache() so the five count() actions do not re-run the whole Spark plan.
+- Added Catch to every task in the state machine. On failure it publishes the error to SNS (States.JsonToString) and ends in a Fail state.
+- Tested the failure path: set --BUCKET to a wrong name. Transform failed after one retry, Catalog did not run, and I received the "Weather pipeline FAILED" email with NoSuchBucket in the body.
+- Restored the bucket name and re-ran: all steps succeeded and the DQ checks passed.
