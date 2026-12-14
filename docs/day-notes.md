@@ -50,3 +50,12 @@
 - Created 5 external tables in Athena (retail_db) and ran my 7 analytical queries (joins, CTEs, LAG, RANK, running total).
 - Reconciled results with MySQL. In Athena, DECIMAL / DECIMAL cut the margin to 2 decimal places, so I cast to DOUBLE to get the correct percentage.
 - Wrote Redshift DDL: DISTSTYLE ALL for small dimensions, DISTKEY(customer_id) on dim_customer and fact_sales for co-located joins, SORTKEY(date_id) on the fact table. Also wrote COPY commands.
+
+## Day 8 — Orchestration with Step Functions and EventBridge (Dec 14, 2026)
+- Built Step Functions state machine `weather-pipeline`: Ingest (Lambda) -> Transform (Glue job, .sync) -> Catalog (Glue crawler).
+- .sync makes the workflow wait for the Glue job to finish, so the crawler runs only if the job succeeds.
+- Added Retry on Ingest (30 s, backoff x2) and Transform for temporary errors.
+- The auto-created role did not allow the aws-sdk crawler call, so I added an inline policy for glue:StartCrawler on one crawler only.
+- Manual run succeeded: Lambda returned 5 files for ingest_date 2026-12-14, then the Glue job and crawler ran.
+- Scheduled it with EventBridge Scheduler: cron(0 6 * * ? *) in Asia/Colombo, so it runs every day at 6:00 AM Sri Lanka time.
+- Airflow mapping: state machine = DAG, task state = task/operator, Retry = retries, Scheduler = schedule.
