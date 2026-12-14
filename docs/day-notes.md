@@ -42,3 +42,11 @@
 - Run result: 5 files in 3.5 s, 98 MB memory used, 0.4 s cold start (Init Duration).
 - Debugging: the console and the CLI both failed with connection errors. S3 and Logs calls worked but Lambda calls did not, so the problem was my home network. It worked on a phone hotspot.
 - Re-ran the Glue job (99 s). New partitions dt=2026-12-11 and 2026-12-12 were not visible in Athena until I ran MSCK REPAIR TABLE.
+
+## Day 7 — Retail star schema: MySQL to S3, Athena, Redshift design (Dec 14, 2026)
+- Redshift is not available on my AWS Free plan, so I followed Path B and did not upgrade.
+- Rebuilt my retail_dwh star schema in MySQL from my own scripts (20, 10, 10, 5, 45 rows).
+- Extracted the 5 tables with Python (pandas + SQLAlchemy) and uploaded them as CSV to s3://.../retail/<table>/. The password is asked at run time with getpass, not stored.
+- Created 5 external tables in Athena (retail_db) and ran my 7 analytical queries (joins, CTEs, LAG, RANK, running total).
+- Reconciled results with MySQL. In Athena, DECIMAL / DECIMAL cut the margin to 2 decimal places, so I cast to DOUBLE to get the correct percentage.
+- Wrote Redshift DDL: DISTSTYLE ALL for small dimensions, DISTKEY(customer_id) on dim_customer and fact_sales for co-located joins, SORTKEY(date_id) on the fact table. Also wrote COPY commands.
